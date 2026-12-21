@@ -106,8 +106,9 @@ def read_all(dev):
         n = min(28, size - off)
         buf += cmd(dev, [0x12, off >> 8, off & 0xFF, n])[4:4 + n]
         off += n
-    return [[[buf[((l * ROWS + r) * COLS + c) * 2] << 8 | buf[((l * ROWS + r) * COLS + c) * 2 + 1]
-              for c in range(COLS)] for r in range(ROWS)] for l in range(layers)]
+    return [[[buf[((layer * ROWS + r) * COLS + c) * 2] << 8
+               | buf[((layer * ROWS + r) * COLS + c) * 2 + 1]
+              for c in range(COLS)] for r in range(ROWS)] for layer in range(layers)]
 
 
 def set_key(dev, layer, row, col, kc):
@@ -115,8 +116,8 @@ def set_key(dev, layer, row, col, kc):
 
 
 def dump(keymap):
-    for l, rows in enumerate(keymap):
-        print(f"--- layer {l}")
+    for layer, rows in enumerate(keymap):
+        print(f"--- layer {layer}")
         for r in rows:
             print(" ".join(f"{k:04x}" for k in r))
 
@@ -142,11 +143,11 @@ def main():
                 for (r, c), kc in keys.items():
                     target[layer][r][c] = kc
         changed = 0
-        for l in range(len(target)):
+        for layer in range(len(target)):
             for r in range(ROWS):
                 for c in range(COLS):
-                    if target[l][r][c] != current[l][r][c]:
-                        set_key(dev, l, r, c, target[l][r][c])
+                    if target[layer][r][c] != current[layer][r][c]:
+                        set_key(dev, layer, r, c, target[layer][r][c])
                         changed += 1
         ok = read_all(dev) == target
         print(f"wrote {changed} keys, read-back {'OK' if ok else 'MISMATCH'}")
